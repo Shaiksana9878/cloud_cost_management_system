@@ -1,19 +1,82 @@
 "use client"
 
-import { Bell, ChevronDown, Search } from "lucide-react"
+import { Bell, ChevronDown, Search, LogOut, User, Settings, AlertTriangle, TrendingUp, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { createClient } from "@/lib/supabase/client"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+import type { User as SupabaseUser } from "@supabase/supabase-js"
+import { mockAlerts } from "@/lib/mock-data"
 
 interface TopNavbarProps {
   title: string
 }
 
 export function TopNavbar({ title }: TopNavbarProps) {
+  const router = useRouter()
+  const [user, setUser] = useState<SupabaseUser | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const supabase = createClient()
+
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
+      setIsLoading(false)
+    }
+    getUser()
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [supabase.auth])
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    router.push("/auth/login")
+    router.refresh()
+  }
+
+  const getUserInitials = () => {
+    if (!user) return "?"
+    const fullName = user.user_metadata?.full_name
+    if (fullName) {
+      const names = fullName.split(" ")
+      return names.map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
+    }
+    return user.email?.slice(0, 2).toUpperCase() ?? "?"
+  }
+
+  const getAlertIcon = (type: string) => {
+    switch (type) {
+      case "budget":
+        return <TrendingUp className="h-4 w-4 text-warning" />
+      case "waste":
+        return <AlertTriangle className="h-4 w-4 text-destructive" />
+      case "governance":
+        return <Users className="h-4 w-4 text-chart-1" />
+      default:
+        return <Bell className="h-4 w-4 text-muted-foreground" />
+    }
+  }
+
+  const activeAlerts = mockAlerts.filter(a => a.status === "active")
+
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/95 px-6 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex items-center gap-4">
@@ -44,16 +107,86 @@ export function TopNavbar({ title }: TopNavbarProps) {
           </DropdownMenuContent>
         </DropdownMenu>
         
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-destructive-foreground">
-            4
-          </span>
-        </Button>
+        {/* Notifications Popover */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="relative">
+              <Bell className="h-5 w-5" />
+              {activeAlerts.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-destructive-foreground">
+                  {activeAlerts.length}
+                </span>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-80 p-0">
+            <div className="border-b border-border p-3">
+              <h4 className="font-semibold text-card-foreground">Notifications</h4>
+              <p className="text-xs text-muted-foreground">{activeAlerts.length} active alerts</p>
+            </div>
+            <div className="max-h-72 overflow-y-auto">
+              {activeAlerts.length === 0 ? (
+                <div className="p-4 text-center text-sm text-muted-foreground">
+                  No active notifications
+                </div>
+              ) : (
+                activeAlerts.map((alert) => (
+                  <div key={alert.id} className="flex gap-3 border-b border-border p-3 last:border-0 hover:bg-muted/50">
+                    <div className="mt-0.5">{getAlertIcon(alert.type)}</div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-card-foreground truncate">{alert.title}</p>
+                      <p className="text-xs text-muted-foreground line-clamp-2">{alert.description}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{alert.timestamp}</p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="border-t border-border p-2">
+              <Button variant="ghost" size="sm" className="w-full text-primary hover:text-primary/80">
+                View all notifications
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
         
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground">
-          JD
-        </div>
+        {/* User Profile Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full bg-primary p-0 text-primary-foreground hover:bg-primary/90">
+              {isLoading ? "..." : getUserInitials()}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium text-card-foreground">
+                  {user?.user_metadata?.full_name || "User"}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {user?.email || "Not signed in"}
+                </p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="gap-2">
+              <User className="h-4 w-4" />
+              Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem className="gap-2">
+              <Settings className="h-4 w-4" />
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem 
+              className="gap-2 text-destructive focus:text-destructive"
+              onClick={handleLogout}
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )
