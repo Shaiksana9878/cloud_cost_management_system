@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, ChevronDown, Search, LogOut, User, Settings, AlertTriangle, TrendingUp, Users } from "lucide-react"
+import { Bell, ChevronDown, Search, User, Settings, AlertTriangle, TrendingUp, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -15,10 +15,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { createClient } from "@/lib/supabase/client"
-import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
-import type { User as SupabaseUser } from "@supabase/supabase-js"
 import { mockAlerts } from "@/lib/mock-data"
 
 interface TopNavbarProps {
@@ -26,42 +22,6 @@ interface TopNavbarProps {
 }
 
 export function TopNavbar({ title }: TopNavbarProps) {
-  const router = useRouter()
-  const [user, setUser] = useState<SupabaseUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const supabase = createClient()
-
-  useEffect(() => {
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      setUser(user)
-      setIsLoading(false)
-    }
-    getUser()
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
-
-    return () => subscription.unsubscribe()
-  }, [supabase.auth])
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    router.push("/auth/login")
-    router.refresh()
-  }
-
-  const getUserInitials = () => {
-    if (!user) return "?"
-    const fullName = user.user_metadata?.full_name
-    if (fullName) {
-      const names = fullName.split(" ")
-      return names.map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
-    }
-    return user.email?.slice(0, 2).toUpperCase() ?? "?"
-  }
-
   const getAlertIcon = (type: string) => {
     switch (type) {
       case "budget":
@@ -154,18 +114,14 @@ export function TopNavbar({ title }: TopNavbarProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full bg-primary p-0 text-primary-foreground hover:bg-primary/90">
-              {isLoading ? "..." : getUserInitials()}
+              JD
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium text-card-foreground">
-                  {user?.user_metadata?.full_name || "User"}
-                </p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {user?.email || "Not signed in"}
-                </p>
+                <p className="text-sm font-medium text-card-foreground">John Doe</p>
+                <p className="text-xs text-muted-foreground truncate">john.doe@company.com</p>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -176,14 +132,6 @@ export function TopNavbar({ title }: TopNavbarProps) {
             <DropdownMenuItem className="gap-2">
               <Settings className="h-4 w-4" />
               Settings
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem 
-              className="gap-2 text-destructive focus:text-destructive"
-              onClick={handleLogout}
-            >
-              <LogOut className="h-4 w-4" />
-              Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
