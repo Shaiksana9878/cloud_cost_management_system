@@ -1,61 +1,150 @@
-import Image from "next/image";
+"use client"
 
-export default function Home() {
+import { DollarSign, TrendingUp, Trash2, Users } from "lucide-react"
+import { AppShell } from "@/components/app-shell"
+import { KpiCard } from "@/components/dashboard/kpi-card"
+import { AlertsPanel } from "@/components/dashboard/alerts-panel"
+import {
+  ProviderCostChart,
+  RegionCostChart,
+  ValueWastePieChart,
+} from "@/components/dashboard/cost-charts"
+import {
+  getTotalCost,
+  getValueCost,
+  getWasteCost,
+  getUnassignedCount,
+  formatCurrency,
+  mockAlerts,
+  costByProvider,
+  costByRegion,
+  mockResources,
+} from "@/lib/mock-data"
+
+export default function DashboardPage() {
+  const totalCost = getTotalCost()
+  const valueCost = getValueCost()
+  const wasteCost = getWasteCost()
+  const unassignedCount = getUnassignedCount()
+  
+  const needsReviewCost = mockResources
+    .filter((r) => r.status === "Needs Review")
+    .reduce((sum, r) => sum + r.monthlyCost, 0)
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 sm:items-start">
-        <Image
-          className="dark:hidden"
-          src="/v0-logo-light.svg"
-          alt="v0 logo"
-          width={100}
-          height={48}
-          priority
-        />
-        <Image
-          className="hidden dark:block"
-          src="/v0-logo-dark.svg"
-          alt="v0 logo"
-          width={100}
-          height={48}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, send a prompt
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more ideas?
-            <br />
-            Head over to{" "}
-            <a
-              href="https://v0.app/templates"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or modify this page's styling manually by hitting "Design" in the sidebar.
-          </p>
+    <AppShell title="Dashboard">
+      <div className="space-y-6">
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard
+            title="Total Cloud Cost"
+            value={formatCurrency(totalCost)}
+            change="+5.2% from last month"
+            changeType="negative"
+            icon={DollarSign}
+            iconColor="text-primary"
+          />
+          <KpiCard
+            title="Value-Generating Cost"
+            value={formatCurrency(valueCost)}
+            change="73% of total spend"
+            changeType="positive"
+            icon={TrendingUp}
+            iconColor="text-success"
+          />
+          <KpiCard
+            title="Waste Cost"
+            value={formatCurrency(wasteCost)}
+            change="Potential savings identified"
+            changeType="negative"
+            icon={Trash2}
+            iconColor="text-destructive"
+          />
+          <KpiCard
+            title="Unassigned Resources"
+            value={String(unassignedCount)}
+            change="Require owner assignment"
+            changeType="neutral"
+            icon={Users}
+            iconColor="text-warning"
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://v0.app/pricing"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Upgrade
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://v0.app/docs/introduction"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
+          <ProviderCostChart data={costByProvider} />
+          <RegionCostChart data={costByRegion} />
+          <ValueWastePieChart
+            valueCost={valueCost}
+            wasteCost={wasteCost}
+            needsReviewCost={needsReviewCost}
+          />
         </div>
-      </main>
-    </div>
-  );
+
+        {/* Alerts Section */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <AlertsPanel alerts={mockAlerts} />
+          
+          {/* Quick Stats */}
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="mb-4 font-semibold text-card-foreground">
+              Quick Stats
+            </h3>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Total Resources
+                </span>
+                <span className="font-medium text-card-foreground">
+                  {mockResources.length}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Active Resources
+                </span>
+                <span className="font-medium text-success">
+                  {mockResources.filter((r) => r.status === "Value").length}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Needs Review
+                </span>
+                <span className="font-medium text-warning">
+                  {mockResources.filter((r) => r.status === "Needs Review").length}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Identified as Waste
+                </span>
+                <span className="font-medium text-destructive">
+                  {mockResources.filter((r) => r.status === "Waste").length}
+                </span>
+              </div>
+              <div className="mt-4 border-t border-border pt-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">
+                    Cloud Providers
+                  </span>
+                  <div className="flex gap-2">
+                    <span className="rounded bg-chart-1/20 px-2 py-0.5 text-xs font-medium text-chart-1">
+                      AWS
+                    </span>
+                    <span className="rounded bg-chart-2/20 px-2 py-0.5 text-xs font-medium text-chart-2">
+                      Azure
+                    </span>
+                    <span className="rounded bg-chart-3/20 px-2 py-0.5 text-xs font-medium text-chart-3">
+                      GCP
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  )
 }
