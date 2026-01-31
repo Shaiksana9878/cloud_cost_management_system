@@ -40,7 +40,7 @@ export default function SignUpPage() {
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -53,7 +53,16 @@ export default function SignUpPage() {
         },
       })
       if (error) throw error
-      router.push('/auth/sign-up-success')
+      
+      // Check if user was auto-confirmed (email confirmation disabled in Supabase)
+      if (data?.session) {
+        // User is auto-logged in, redirect to dashboard
+        router.push('/')
+        router.refresh()
+      } else {
+        // Email confirmation required, show success page
+        router.push('/auth/sign-up-success')
+      }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
     } finally {

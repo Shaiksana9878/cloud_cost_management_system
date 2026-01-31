@@ -29,14 +29,19 @@ export default function SignUpSuccessPage() {
                 We&apos;ve sent you a confirmation link
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-center">
+            <CardContent className="text-center space-y-4">
               <p className="text-sm text-muted-foreground">
                 You&apos;ve successfully signed up. Please check your email to
                 confirm your account before signing in.
               </p>
+              <div className="rounded-lg border border-border bg-secondary/50 p-3">
+                <p className="text-xs text-muted-foreground">
+                  <strong className="text-card-foreground">Tip:</strong> To skip email confirmation for testing, go to your Supabase project Settings &gt; Auth &gt; Email and disable &quot;Confirm email&quot;.
+                </p>
+              </div>
               <Link
                 href="/auth/login"
-                className="mt-4 inline-block text-sm text-primary underline underline-offset-4 hover:text-primary/80"
+                className="inline-block text-sm text-primary underline underline-offset-4 hover:text-primary/80"
               >
                 Back to login
               </Link>
